@@ -1,5 +1,18 @@
+'use client';
+
 import React, { useState, useMemo } from 'react';
-import { Package, Edit, Trash2, Eye, Search, Filter, Download, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import {
+  Package,
+  Edit,
+  Trash2,
+  Eye,
+  Search,
+  Filter,
+  Download,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from 'lucide-react';
 import { Card, Badge, Button } from '@/components/ui';
 import { INVENTORY } from '@/utils/mockData';
 import { getStatusColor, getConditionColor } from '@/utils/helpers';
@@ -15,50 +28,64 @@ export const InventoryTable: React.FC = () => {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
-  
+
   const { showToast } = useToast();
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
+  // Always work on a safe array
+  const items: InventoryItem[] = Array.isArray(INVENTORY) ? INVENTORY : [];
+
   // Filter and sort data
   const filteredAndSortedData = useMemo(() => {
-    let filtered = INVENTORY.filter(item => {
-      const matchesSearch = item.item.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
-                           item.assignedTo.toLowerCase().includes(debouncedSearchTerm.toLowerCase());
-      const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
-      const matchesCondition = conditionFilter === 'all' || item.condition === conditionFilter;
-      
+    const search = debouncedSearchTerm.toLowerCase();
+
+    let filtered = items.filter((item) => {
+      const name = (item.item ?? '').toLowerCase();
+      const assignedTo = (item.assignedTo ?? '').toLowerCase();
+
+      const matchesSearch =
+        !search ||
+        name.includes(search) ||
+        assignedTo.includes(search);
+
+      const matchesStatus =
+        statusFilter === 'all' || item.status === statusFilter;
+
+      const matchesCondition =
+        conditionFilter === 'all' || item.condition === conditionFilter;
+
       return matchesSearch && matchesStatus && matchesCondition;
     });
 
     // Sort data
     if (sortField) {
-      filtered.sort((a, b) => {
+      filtered = [...filtered].sort((a, b) => {
         const aValue = a[sortField];
         const bValue = b[sortField];
-        
+
         if (aValue === undefined || bValue === undefined) return 0;
-        
+
         if (typeof aValue === 'string' && typeof bValue === 'string') {
           const comparison = aValue.toLowerCase().localeCompare(bValue.toLowerCase());
           return sortDirection === 'asc' ? comparison : -comparison;
         }
-        
+
         if (typeof aValue === 'number' && typeof bValue === 'number') {
           return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
         }
-        
+
         return 0;
       });
     }
 
     return filtered;
-  }, [debouncedSearchTerm, statusFilter, conditionFilter, sortField, sortDirection]);
+  }, [items, debouncedSearchTerm, statusFilter, conditionFilter, sortField, sortDirection]);
 
   // Pagination
   const totalPages = Math.ceil(filteredAndSortedData.length / itemsPerPage);
   const paginatedData = filteredAndSortedData.slice(
     (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    currentPage * itemsPerPage,
   );
 
   const handleSort = (field: keyof InventoryItem) => {
@@ -72,49 +99,55 @@ export const InventoryTable: React.FC = () => {
 
   const handleView = (id: number, itemName: string) => {
     showToast(`Viewing details for ${itemName}`, 'info');
-    // In a real app, this would open a modal or navigate to a detail page
   };
 
   const handleEdit = (id: number, itemName: string) => {
     showToast(`Opening edit modal for ${itemName}`, 'info');
-    // In a real app, this would open an edit modal
   };
 
   const handleDelete = (id: number, itemName: string) => {
     if (window.confirm(`Are you sure you want to delete "${itemName}"?`)) {
       showToast(`${itemName} deleted successfully!`, 'warning');
-      // In a real app, this would make an API call to delete the item
     }
   };
 
   const handleExport = () => {
     showToast('Exporting inventory data...', 'info');
-    
-    // Create CSV content
-    const headers = ['ID', 'Item', 'Assigned To', 'Status', 'Condition', 'Assigned Date'];
+
+    const headers = [
+      'ID',
+      'Item',
+      'Assigned To',
+      'Status',
+      'Condition',
+      'Assigned Date',
+    ];
     const csvContent = [
       headers.join(','),
-      ...filteredAndSortedData.map(item => [
-        item.id,
-        `"${item.item}"`,
-        `"${item.assignedTo}"`,
-        item.status,
-        item.condition,
-        item.assignedDate || ''
-      ].join(','))
+      ...filteredAndSortedData.map((item) =>
+        [
+          item.id,
+          `"${item.item}"`,
+          `"${item.assignedTo ?? ''}"`,
+          item.status,
+          item.condition,
+          item.assignedDate || '',
+        ].join(','),
+      ),
     ].join('\n');
 
-    // Download file
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `inventory-export-${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `inventory-export-${
+      new Date().toISOString().split('T')[0]
+    }.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
-    
+
     showToast('Inventory data exported successfully!', 'success');
   };
 
@@ -122,33 +155,47 @@ export const InventoryTable: React.FC = () => {
     setCurrentPage(page);
   };
 
-  const getStatusVariant = (status: string): 'success' | 'warning' | 'error' | 'info' | 'neutral' => {
+  const getStatusVariant = (
+    status: string,
+  ): 'success' | 'warning' | 'error' | 'info' | 'neutral' => {
     switch (status) {
-      case 'active': return 'success';
-      case 'maintenance': return 'warning';
-      case 'returned': return 'neutral';
+      case 'active':
+        return 'success';
+      case 'maintenance':
+        return 'warning';
+      case 'returned':
+        return 'neutral';
       case 'lost':
-      case 'damaged': return 'error';
-      default: return 'neutral';
+      case 'damaged':
+        return 'error';
+      default:
+        return 'neutral';
     }
   };
 
-  const getConditionVariant = (condition: string): 'success' | 'warning' | 'error' | 'info' | 'neutral' => {
+  const getConditionVariant = (
+    condition: string,
+  ): 'success' | 'warning' | 'error' | 'info' | 'neutral' => {
     switch (condition) {
-      case 'excellent': return 'success';
-      case 'good': return 'info';
-      case 'fair': return 'warning';
-      case 'poor': return 'error';
-      default: return 'neutral';
+      case 'excellent':
+        return 'success';
+      case 'good':
+        return 'info';
+      case 'fair':
+        return 'warning';
+      case 'poor':
+        return 'error';
+      default:
+        return 'neutral';
     }
   };
 
-  const SortableHeader: React.FC<{ 
-    field: keyof InventoryItem; 
+  const SortableHeader: React.FC<{
+    field: keyof InventoryItem;
     children: React.ReactNode;
     className?: string;
-  }> = ({ field, children, className = "" }) => (
-    <th 
+  }> = ({ field, children, className = '' }) => (
+    <th
       className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition-colors ${className}`}
       onClick={() => handleSort(field)}
     >
@@ -196,29 +243,35 @@ export const InventoryTable: React.FC = () => {
             Previous
           </button>
           <button
-            onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
+            onClick={() =>
+              handlePageChange(Math.min(totalPages, currentPage + 1))
+            }
             disabled={currentPage === totalPages}
             className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Next
           </button>
         </div>
-        
+
         <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
           <div>
             <p className="text-sm text-gray-700">
               Showing{' '}
-              <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span>
-              {' '}to{' '}
               <span className="font-medium">
-                {Math.min(currentPage * itemsPerPage, filteredAndSortedData.length)}
-              </span>
-              {' '}of{' '}
-              <span className="font-medium">{filteredAndSortedData.length}</span>
-              {' '}results
+                {(currentPage - 1) * itemsPerPage + 1}
+              </span>{' '}
+              to{' '}
+              <span className="font-medium">
+                {Math.min(
+                  currentPage * itemsPerPage,
+                  filteredAndSortedData.length,
+                )}
+              </span>{' '}
+              of <span className="font-medium">{filteredAndSortedData.length}</span>{' '}
+              results
             </p>
           </div>
-          
+
           <div>
             <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
               <button
@@ -228,7 +281,7 @@ export const InventoryTable: React.FC = () => {
               >
                 Previous
               </button>
-              
+
               {pageNumbers.map((page) => (
                 <button
                   key={page}
@@ -242,9 +295,11 @@ export const InventoryTable: React.FC = () => {
                   {page}
                 </button>
               ))}
-              
+
               <button
-                onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
+                onClick={() =>
+                  handlePageChange(Math.min(totalPages, currentPage + 1))
+                }
                 disabled={currentPage === totalPages}
                 className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -304,7 +359,12 @@ export const InventoryTable: React.FC = () => {
               <option value="poor">Poor</option>
             </select>
 
-            <Button variant="secondary" onClick={handleExport} icon={Download} size="sm">
+            <Button
+              variant="secondary"
+              onClick={handleExport}
+              icon={Download}
+              size="sm"
+            >
               Export
             </Button>
           </div>
@@ -313,8 +373,10 @@ export const InventoryTable: React.FC = () => {
         {/* Results count and clear filters */}
         <div className="mt-4 flex items-center justify-between">
           <div className="text-sm text-gray-600">
-            Showing {filteredAndSortedData.length} of {INVENTORY.length} assets
-            {(searchTerm || statusFilter !== 'all' || conditionFilter !== 'all') && (
+            Showing {filteredAndSortedData.length} of {items.length} assets
+            {(searchTerm ||
+              statusFilter !== 'all' ||
+              conditionFilter !== 'all') && (
               <button
                 onClick={() => {
                   setSearchTerm('');
@@ -328,7 +390,7 @@ export const InventoryTable: React.FC = () => {
               </button>
             )}
           </div>
-          
+
           {filteredAndSortedData.length === 0 && searchTerm && (
             <div className="text-sm text-gray-500">
               No assets found matching your search criteria
@@ -347,7 +409,9 @@ export const InventoryTable: React.FC = () => {
                 <SortableHeader field="assignedTo">Assigned To</SortableHeader>
                 <SortableHeader field="status">Status</SortableHeader>
                 <SortableHeader field="condition">Condition</SortableHeader>
-                <SortableHeader field="assignedDate">Assigned Date</SortableHeader>
+                <SortableHeader field="assignedDate">
+                  Assigned Date
+                </SortableHeader>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
@@ -356,7 +420,10 @@ export const InventoryTable: React.FC = () => {
             <tbody className="bg-white divide-y divide-gray-200">
               {paginatedData.length > 0 ? (
                 paginatedData.map((item) => (
-                  <tr key={item.id} className="hover:bg-gray-50 transition-colors">
+                  <tr
+                    key={item.id}
+                    className="hover:bg-gray-50 transition-colors"
+                  >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <div className="flex-shrink-0 h-10 w-10">
@@ -365,14 +432,22 @@ export const InventoryTable: React.FC = () => {
                           </div>
                         </div>
                         <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">{item.item}</div>
-                          <div className="text-sm text-gray-500">ID: {item.id}</div>
+                          <div className="text-sm font-medium text-gray-900">
+                            {item.item}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            ID: {item.id}
+                          </div>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900">{item.assignedTo}</div>
-                      <div className="text-sm text-gray-500">{item.assignedDate}</div>
+                      <div className="text-sm text-gray-900">
+                        {item.assignedTo || 'Unassigned'}
+                      </div>
+                      <div className="text-sm text-gray-500">
+                        {item.assignedDate}
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <Badge variant={getStatusVariant(item.status)}>
@@ -389,22 +464,22 @@ export const InventoryTable: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex items-center space-x-2">
-                        <button 
-                          onClick={() => handleView(item.id, item.item)}
+                        <button
+                          onClick={() => handleView(item.id as number, item.item)}
                           className="text-blue-600 hover:text-blue-900 p-1 rounded transition-colors"
                           title="View details"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
-                        <button 
-                          onClick={() => handleEdit(item.id, item.item)}
+                        <button
+                          onClick={() => handleEdit(item.id as number, item.item)}
                           className="text-indigo-600 hover:text-indigo-900 p-1 rounded transition-colors"
                           title="Edit asset"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
-                        <button 
-                          onClick={() => handleDelete(item.id, item.item)}
+                        <button
+                          onClick={() => handleDelete(item.id as number, item.item)}
                           className="text-red-600 hover:text-red-900 p-1 rounded transition-colors"
                           title="Delete asset"
                         >
@@ -419,12 +494,15 @@ export const InventoryTable: React.FC = () => {
                   <td colSpan={6} className="px-6 py-12 text-center">
                     <div className="flex flex-col items-center">
                       <Package className="w-12 h-12 text-gray-400 mb-4" />
-                      <h3 className="text-sm font-medium text-gray-900 mb-1">No assets found</h3>
+                      <h3 className="text-sm font-medium text-gray-900 mb-1">
+                        No assets found
+                      </h3>
                       <p className="text-sm text-gray-500">
-                        {searchTerm || statusFilter !== 'all' || conditionFilter !== 'all'
+                        {searchTerm ||
+                        statusFilter !== 'all' ||
+                        conditionFilter !== 'all'
                           ? 'Try adjusting your search or filter criteria'
-                          : 'Get started by adding your first asset'
-                        }
+                          : 'Get started by adding your first asset'}
                       </p>
                     </div>
                   </td>

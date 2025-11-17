@@ -53,15 +53,18 @@ export interface LeaveBalance {
 export interface InventoryItem {
   id: number;
   item: string;
-  assignedTo: string;
+  assignedTo: string | null;
   status: 'active' | 'returned' | 'maintenance' | 'lost' | 'damaged';
   condition: 'excellent' | 'good' | 'fair' | 'poor';
-  assignedDate?: string;
+  assignedDate?: string | null;
   returnDate?: string;
   serialNumber?: string;
   cost?: number;
+  category?: string;
+  purchaseDate?: string;
   warranty?: string;
   notes?: string;
+  value?: number;
 }
 
 // UI and Notification Types

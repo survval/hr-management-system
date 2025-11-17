@@ -1,38 +1,44 @@
-import React from 'react';
-import { LucideIcon } from 'lucide-react';
+// src/components/layout/Navigation.tsx
+'use client';
 
-interface NavigationItem {
-  id: string;
-  label: string;
-  icon: LucideIcon;
-}
+import React from 'react';
+import { NAVIGATION_ITEMS, Role } from '@/utils/mockData';
 
 interface NavigationProps {
-  items: NavigationItem[];
+  items: typeof NAVIGATION_ITEMS;
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  userRole: Role | null; // new
 }
 
-export const Navigation: React.FC<NavigationProps> = ({ items, activeTab, setActiveTab }) => {
+export const Navigation: React.FC<NavigationProps> = ({
+  items,
+  activeTab,
+  setActiveTab,
+  userRole,
+}) => {
+  const visibleItems = items.filter((item) => {
+    if (!item.allowedRoles) return true;
+    if (!userRole) return false; // not logged in -> hide role-specific tabs
+    return item.allowedRoles.includes(userRole);
+  });
+
   return (
-    <nav className="hidden md:flex space-x-1">
-      {items.map((item) => {
-        const Icon = item.icon;
-        return (
-          <button
-            key={item.id}
-            onClick={() => setActiveTab(item.id)}
-            className={`flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === item.id
-                ? 'text-blue-600 bg-blue-50'
-                : 'text-gray-700 hover:text-blue-600 hover:bg-gray-50'
-            }`}
-          >
-            <Icon className="w-4 h-4" />
-            <span>{item.label}</span>
-          </button>
-        );
-      })}
+    <nav className="hidden md:flex space-x-4">
+      {visibleItems.map((item) => (
+        <button
+          key={item.id}
+          onClick={() => setActiveTab(item.id)}
+          className={`inline-flex items-center px-3 py-2 text-sm rounded-md ${
+            activeTab === item.id
+              ? 'bg-blue-50 text-blue-600'
+              : 'text-gray-600 hover:bg-gray-50'
+          }`}
+        >
+          <item.icon className="w-4 h-4 mr-1" />
+          {item.label}
+        </button>
+      ))}
     </nav>
   );
 };
