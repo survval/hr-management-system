@@ -55,7 +55,13 @@ export async function apiFetch<T = unknown>(
     }
   } else {
     const base = getBaseUrl();
-    url = base ? new URL(path, base).toString() : path;
+    // On the server we require an absolute backend base URL (API_BASE). If
+    // it's not configured, fail early with a clear error instead of trying
+    // to fetch a relative path which causes opaque runtime errors.
+    if (!base) {
+      throw { status: 500, message: 'Server API base is not configured (API_BASE missing)' } as ApiError;
+    }
+    url = new URL(path, base).toString();
   }
 
   const defaultHeaders: Record<string, string> = {

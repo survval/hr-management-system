@@ -24,8 +24,11 @@ export async function POST(req: Request) {
 
     return resp;
   } catch (err: unknown) {
+    // Log the error server-side for debugging (Vercel logs)
+    // eslint-disable-next-line no-console
+    console.error('API /auth/login error:', err);
     const maybe = err as { status?: number; message?: string } | undefined;
-    const status = maybe?.status ?? 500;
+    const status = typeof maybe?.status === 'number' && maybe!.status >= 100 ? maybe!.status : 500;
     const message = maybe?.message ?? 'Login failed';
     return NextResponse.json({ message }, { status });
   }
