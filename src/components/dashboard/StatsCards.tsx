@@ -1,34 +1,36 @@
-import React from 'react';
-import { Users, Clock, FileText, Package } from 'lucide-react';
-import { Card } from '@/components/ui';
-import { EMPLOYEES, LEAVE_REQUESTS, INVENTORY } from '@/utils/mockData';
+'use client';
 
-export const StatsCards: React.FC = () => {
+import React from 'react';
+import { Card } from '@/components/ui';
+import { EMPLOYEES, INVENTORY, LEAVE_REQUESTS } from '@/utils/mockData';
+import { Users, Package, Calendar, Clock } from 'lucide-react';
+
+export const StatsCards = () => {
   const stats = [
     {
       title: 'Total Employees',
       value: EMPLOYEES.length,
       icon: Users,
-      color: 'blue'
+      color: 'blue',
     },
     {
-      title: 'Present Today',
-      value: EMPLOYEES.filter(emp => emp.status === 'active').length,
-      icon: Clock,
-      color: 'green'
-    },
-    {
-      title: 'Pending Leaves',
+      title: 'Active Leave Requests',
       value: LEAVE_REQUESTS.filter(req => req.status === 'pending').length,
-      icon: FileText,
-      color: 'yellow'
+      icon: Calendar,
+      color: 'yellow',
     },
     {
-      title: 'Active Assets',
-      value: INVENTORY.filter(item => item.status === 'active').length,
+      title: 'Total Inventory Items',
+      value: INVENTORY.length,
       icon: Package,
-      color: 'purple'
-    }
+      color: 'indigo',
+    },
+    {
+      title: 'Today Attendance Activity',
+      value: Math.floor(EMPLOYEES.length * 0.7), // temporary demo value
+      icon: Clock,
+      color: 'green',
+    },
   ];
 
   const getColorClasses = (color: string) => {
@@ -36,25 +38,27 @@ export const StatsCards: React.FC = () => {
       blue: 'bg-blue-100 text-blue-600',
       green: 'bg-green-100 text-green-600',
       yellow: 'bg-yellow-100 text-yellow-600',
-      purple: 'bg-purple-100 text-purple-600'
+      indigo: 'bg-indigo-100 text-indigo-600',
     };
-    return colors[color] || 'bg-gray-100 text-gray-600';
+    return colors[color] ?? 'bg-gray-100 text-gray-600';
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {stats.map((stat) => {
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {stats.map((stat, idx) => {
         const Icon = stat.icon;
         return (
-          <Card key={stat.title}>
-            <div className="flex items-center">
-              <div className={`p-3 rounded-full ${getColorClasses(stat.color)}`}>
-                <Icon className="w-6 h-6" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">{stat.title}</p>
-                <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
-              </div>
+          <Card 
+            key={idx} 
+            className="flex items-center space-x-4 p-5 hover:shadow-md transition-shadow"
+          >
+            <div className={`p-3 rounded-xl ${getColorClasses(stat.color)}`}>
+              <Icon className="w-6 h-6" />
+            </div>
+
+            <div>
+              <p className="text-sm text-gray-500">{stat.title}</p>
+              <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
             </div>
           </Card>
         );

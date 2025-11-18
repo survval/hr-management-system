@@ -16,8 +16,8 @@ export const UpcomingEvents: React.FC = () => {
               </span>
             </div>
             <div className="flex-1">
-              <p className="text-sm font-medium text-gray-900">{event.name}</p>
-              <p className="text-xs text-gray-500">{event.department}</p>
+              <p className="text-sm font-medium text-gray-900">{event.title}</p>
+              <p className="text-xs text-gray-500">{event.location}</p>
             </div>
             <span className="text-xs text-blue-600 font-medium">{event.date}</span>
           </div>

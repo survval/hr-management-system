@@ -28,11 +28,11 @@ export function useDebounce<T>(value: T, delay: number): T {
  * @param delay - The delay in milliseconds
  * @returns The debounced callback function
  */
-export function useDebouncedCallback<T extends (...args: any[]) => any>(
+export function useDebouncedCallback<T extends (...args: unknown[]) => unknown>(
   callback: T,
   delay: number
 ): (...args: Parameters<T>) => void {
-  const [timeoutId, setTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  const [timeoutId, setTimeoutId] = useState<ReturnType<typeof setTimeout> | null>(null);
 
   const debouncedCallback = (...args: Parameters<T>) => {
     if (timeoutId) {
@@ -40,7 +40,9 @@ export function useDebouncedCallback<T extends (...args: any[]) => any>(
     }
 
     const newTimeoutId = setTimeout(() => {
-      callback(...args);
+      // callback may return a value, but we intentionally ignore it
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+      (callback as (...a: Parameters<T>) => unknown)(...args);
     }, delay);
 
     setTimeoutId(newTimeoutId);
@@ -49,7 +51,7 @@ export function useDebouncedCallback<T extends (...args: any[]) => any>(
   useEffect(() => {
     return () => {
       if (timeoutId) {
-        clearTimeout(timeoutId);
+        clearTimeout(timeoutId as ReturnType<typeof setTimeout>);
       }
     };
   }, [timeoutId]);
@@ -72,7 +74,7 @@ export function useDebouncedSearch(searchTerm: string, delay: number = 300) {
       setIsSearching(true);
     }
 
-    const handler = setTimeout(() => {
+    const handler: ReturnType<typeof setTimeout> = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
       setIsSearching(false);
     }, delay);

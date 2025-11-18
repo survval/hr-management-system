@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calendar, Clock, Info, TrendingUp, TrendingDown, AlertCircle } from 'lucide-react';
+import { Calendar, Clock, Info, TrendingUp, AlertCircle } from 'lucide-react';
 import { Card, Badge } from '@/components/ui';
 
 interface LeaveType {
@@ -15,7 +15,7 @@ interface LeaveType {
 }
 
 export const LeaveBalance: React.FC = () => {
-  const [showDetails, setShowDetails] = useState(false);
+  // details toggle not used yet
 
   // Mock leave balance data
   const leaveBalances: LeaveType[] = [

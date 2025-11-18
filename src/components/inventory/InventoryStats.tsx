@@ -26,9 +26,9 @@ export const InventoryStats: React.FC = () => {
   const returnedAssets = items.filter(
     (item) => item.status === 'returned',
   ).length;
-  const damagedAssets = items.filter(
-    (item) => item.status === 'damaged' || item.status === 'lost',
-  ).length;
+  // const damagedAssets = items.filter(
+  //   (item) => item.status === 'damaged' || item.status === 'lost',
+  // ).length; // not currently used
 
   // Safe percentage calculations (avoid division by zero)
   const activePercentage =

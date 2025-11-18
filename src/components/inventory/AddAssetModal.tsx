@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Upload, Plus, Minus, Camera, FileText } from 'lucide-react';
+import { X, Upload, Plus, Camera, FileText } from 'lucide-react';
 import { Modal, Button, Card } from '@/components/ui';
 import { EMPLOYEES, ASSET_CONDITIONS, DEPARTMENTS } from '@/utils/mockData';
 import { useToast } from '@/hooks/useToast';

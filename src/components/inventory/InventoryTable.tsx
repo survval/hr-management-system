@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Card, Badge, Button } from '@/components/ui';
 import { INVENTORY } from '@/utils/mockData';
-import { getStatusColor, getConditionColor } from '@/utils/helpers';
+// helpers are intentionally not used here; local variants are used instead
 import { useToast } from '@/hooks/useToast';
 import { useDebounce } from '@/hooks/useDebounce';
 import { InventoryItem } from '@/utils/types';
@@ -222,7 +222,7 @@ export const InventoryTable: React.FC = () => {
     const pageNumbers = [];
     const maxVisiblePages = 5;
     let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
-    let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+    const endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
 
     if (endPage - startPage + 1 < maxVisiblePages) {
       startPage = Math.max(1, endPage - maxVisiblePages + 1);

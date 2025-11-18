@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Filter, Download, RefreshCw, Settings } from 'lucide-react';
+import { Plus, Download, RefreshCw, Settings } from 'lucide-react';
 import { Button, Card } from '@/components/ui';
 import { InventoryStats } from './InventoryStats';
 import { InventoryTable } from './InventoryTable';

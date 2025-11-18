@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 // User and Authentication Types
 export interface User {
   name: string;
@@ -141,14 +143,14 @@ export interface TableColumn {
   key: string;
   label: string;
   sortable?: boolean;
-  render?: (value: any, row: any) => React.ReactNode;
+  render?: (value: unknown, row: Record<string, unknown>) => ReactNode;
 }
 
 // Navigation and Layout Types
 export interface NavigationItem {
   id: string;
   label: string;
-  icon: any; // Lucide icon component
+  icon?: ReactNode; // accept any renderable icon/node
   href?: string;
   children?: NavigationItem[];
 }
@@ -157,7 +159,7 @@ export interface MenuItem {
   id: string;
   label: string;
   action: () => void;
-  icon?: any;
+  icon?: ReactNode;
   disabled?: boolean;
 }
 
