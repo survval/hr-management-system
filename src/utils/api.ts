@@ -31,8 +31,32 @@ export async function apiFetch<T = unknown>(
   options: RequestInit = {},
   timeout = DEFAULT_TIMEOUT
 ): Promise<T> {
-  const base = getBaseUrl();
-  const url = base ? new URL(path, base).toString() : path;
+  // Build request URL depending on runtime environment.
+  const isBrowser = typeof window !== 'undefined';
+
+  // Backend resources that we proxy through Next.js server when called from the browser.
+  const PROXY_PREFIXES = ['/auth', '/employees', '/leave', '/inventory'];
+
+  let url: string;
+  if (isBrowser) {
+    // If caller is already targeting an internal API route, keep as-is (starts with /api/)
+    if (path.startsWith('/api/')) {
+      url = path;
+    } else {
+      // If path looks like a backend resource and is in the proxy list, route via proxy
+      const trimmed = path.startsWith('/') ? path : '/' + path;
+      const first = '/' + trimmed.split('/').filter(Boolean)[0];
+      if (PROXY_PREFIXES.includes(first)) {
+        url = `/api/proxy${trimmed}`;
+      } else {
+        const base = process.env.NEXT_PUBLIC_API_BASE || process.env.API_BASE || '';
+        url = base ? new URL(path, base).toString() : path;
+      }
+    }
+  } else {
+    const base = getBaseUrl();
+    url = base ? new URL(path, base).toString() : path;
+  }
 
   const defaultHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
