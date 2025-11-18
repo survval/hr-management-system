@@ -75,7 +75,11 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, setActiveTab }) => {
     }
     setShowUserMenu(false);
     router.replace('/?tab=dashboard');
+    // Refresh server-side data and notify client hooks to re-check auth state
     router.refresh();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('auth-changed'));
+    }
   };
 
   const handleLogin = () => {
