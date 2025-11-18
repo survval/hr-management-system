@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useAuthUser } from '@/hooks/useAuthUser';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Header, MobileNav } from '@/components/layout';
 import { Dashboard } from '@/components/dashboard';
@@ -11,7 +12,7 @@ import { LeaveManagement } from '@/components/leave';
 import { ToastProvider } from '@/hooks/useToast';
 import { PublicHome } from '@/components/landing/PublicHome';
 import type { Role } from '@/utils/mockData';
-import { apiGet } from '@/utils/api';
+ // Removed unused import of apiGet
 
 type TabKey = 'dashboard' | 'time-tracking' | 'profile' | 'inventory' | 'leave';
 
@@ -23,30 +24,17 @@ export default function HRManagementSystem() {
 
   const initialTab = (params.get('tab') as TabKey) || 'dashboard';
   const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
+  const { user, loading } = useAuthUser();
   const [isAuthed, setIsAuthed] = useState(false);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [userRole, setUserRole] = useState<Role | null>(null);
 
-  // Check auth + role once on mount
+  // Sync auth from centralized hook
   useEffect(() => {
-    (async () => {
-      try {
-        const data = await apiGet<{ authenticated?: boolean; role?: string }>('/api/auth/me', { cache: 'no-store' });
-        if (data?.authenticated) {
-          setIsAuthed(true);
-          setUserRole((data.role ?? null) as Role | null);
-        } else {
-          setIsAuthed(false);
-          setUserRole(null);
-        }
-      } catch {
-        setIsAuthed(false);
-        setUserRole(null);
-      } finally {
-        setLoadingAuth(false);
-      }
-    })();
-  }, []);
+    setIsAuthed(Boolean(user?.authenticated));
+    setUserRole((user?.role ?? null) as Role | null);
+    setLoadingAuth(loading);
+  }, [user, loading]);
 
   // Sync tab from URL (?tab=...)
   useEffect(() => {

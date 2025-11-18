@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { apiGet } from '@/utils/api';
+import { useContext } from 'react';
+import { AuthContext } from '@/context/AuthContext';
 
 export interface AuthUser {
   authenticated: boolean;
@@ -10,46 +10,15 @@ export interface AuthUser {
 }
 
 export function useAuthUser() {
-  const [user, setUser] = useState<AuthUser>({
-    authenticated: false,
-    name: null,
-    role: null,
-  });
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let ignore = false;
-    const fetchAuth = async () => {
-      try {
-        const data = await apiGet<AuthUser>('/api/auth/me', { cache: 'no-store' });
-        if (!ignore) setUser(data);
-      } catch {
-        if (!ignore) setUser({ authenticated: false, name: null, role: null });
-      } finally {
-        if (!ignore) setLoading(false);
-      }
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    // Fallback: return a minimal shape if not wrapped in provider
+    return {
+      user: { authenticated: false, name: null, role: null } as AuthUser,
+      loading: false,
+      refreshAuth: async () => {},
+      setUser: (_u: AuthUser) => {},
     };
-
-    fetchAuth();
-
-    // Listen for manual auth change notifications (logout/login)
-    const onAuthChanged = () => {
-      ignore = false; // allow updating
-      setLoading(true);
-      fetchAuth();
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('auth-changed', onAuthChanged as EventListener);
-    }
-
-    return () => {
-      ignore = true;
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('auth-changed', onAuthChanged as EventListener);
-      }
-    };
-  }, []);
-
-  return { user, loading };
+  }
+  return ctx;
 }
