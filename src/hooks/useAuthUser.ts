@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { apiGet } from '@/utils/api';
 
 export interface AuthUser {
   authenticated: boolean;
@@ -21,8 +22,7 @@ export function useAuthUser() {
 
     (async () => {
       try {
-        const res = await fetch('/api/auth/me', { cache: 'no-store' });
-        const data = await res.json();
+        const data = await apiGet<AuthUser>('/api/auth/me', { cache: 'no-store' });
         if (!ignore) setUser(data);
       } catch {
         if (!ignore) {

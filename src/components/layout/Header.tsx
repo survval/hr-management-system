@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { apiPost } from '@/utils/api';
 import { useRouter } from 'next/navigation';
 import {
   Building2,
@@ -68,7 +69,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, setActiveTab }) => {
 
   const handleLogout = async () => {
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await apiPost('/api/auth/logout');
     } catch {
       // ignore
     }

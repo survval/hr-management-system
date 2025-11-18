@@ -11,6 +11,7 @@ import { LeaveManagement } from '@/components/leave';
 import { ToastProvider } from '@/hooks/useToast';
 import { PublicHome } from '@/components/landing/PublicHome';
 import type { Role } from '@/utils/mockData';
+import { apiGet } from '@/utils/api';
 
 type TabKey = 'dashboard' | 'time-tracking' | 'profile' | 'inventory' | 'leave';
 
@@ -30,8 +31,7 @@ export default function HRManagementSystem() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/auth/me', { cache: 'no-store' });
-        const data = await res.json();
+        const data = await apiGet<{ authenticated?: boolean; role?: string }>('/api/auth/me', { cache: 'no-store' });
         if (data?.authenticated) {
           setIsAuthed(true);
           setUserRole((data.role ?? null) as Role | null);

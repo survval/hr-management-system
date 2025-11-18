@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { apiPost } from '@/utils/api';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 export default function LoginPage() {
@@ -19,17 +20,13 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
 
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-      headers: { 'Content-Type': 'application/json' },
-    });
-
-    if (res.ok) {
+    try {
+      await apiPost('/api/auth/login', { email, password });
+      // if successful the route sets a cookie and returns user info
       router.replace(next);
-    } else {
-      const data = await res.json().catch(() => ({}));
-      setError(data?.message || 'Login failed');
+    } catch (err: unknown) {
+      const msg = (err && typeof err === 'object' && 'message' in (err as any)) ? (err as any).message : 'Login failed';
+      setError(msg);
       setBusy(false);
     }
   }
