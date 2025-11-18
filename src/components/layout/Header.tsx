@@ -95,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, setActiveTab }) => {
       )
     : [];
 
-  const avatarSrc = '/avatar-placeholder.png';
+  const avatarSrc = '/avatar-placeholder.jpg';
 
   return (
     <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-40">

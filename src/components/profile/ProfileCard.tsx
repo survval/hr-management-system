@@ -16,7 +16,7 @@ export const ProfileCard: React.FC = () => {
   }
 
   // fallback avatar
-  const avatar = '/avatar-placeholder.png';
+  const avatar = '/avatar-placeholder.jpg';
 
   return (
     <div className="bg-white rounded-xl shadow p-6 text-center">
