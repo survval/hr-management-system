@@ -1,8 +1,9 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { apiPost } from '@/utils/api';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useAuthUser } from '@/hooks/useAuthUser';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,6 +14,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
 
   const next = params.get('next') || '/?tab=dashboard';
+  const { refreshAuth, setUser } = useAuthUser();
 
 
   async function onSubmit(e: React.FormEvent) {
@@ -21,8 +23,26 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      await apiPost('/api/auth/login', { email, password });
-      // if successful the route sets a cookie and returns user info
+      const data = await apiPost('/api/auth/login', { email, password }, { credentials: 'include' });
+      // Use returned user info to update context immediately and avoid race
+      // where a follow-up /api/auth/me call might not see the cookie yet.
+      try {
+        if (data && typeof data === 'object') {
+          const d: any = data as any;
+          if (d.name || d.role || d.ok) {
+            setUser({ authenticated: true, name: d.name ?? null, role: d.role ?? null });
+          }
+        }
+      } catch {
+        // ignore
+      }
+      // Also refresh as a fallback
+      try {
+        await refreshAuth();
+      } catch {
+        // ignore; we'll still navigate
+      }
+      // Navigate to the requested page
       router.replace(next);
     } catch (err: unknown) {
       const msg = (err && typeof err === 'object' && 'message' in (err as any)) ? (err as any).message : 'Login failed';
