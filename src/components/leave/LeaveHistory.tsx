@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, Badge } from '@/components/ui';
-import { LEAVE_REQUESTS } from '@/utils/mockData';
+import hrApi from '@/services/hrApi';
+import { LeaveRequest } from '@/utils/types';
+import { useAuthUser } from '@/hooks/useAuthUser';
 
 interface LeaveHistoryProps {
   filterStatus?: string;
@@ -11,6 +13,37 @@ export const LeaveHistory: React.FC<LeaveHistoryProps> = ({
   filterStatus,
   filterType
 }) => {
+  const { user } = useAuthUser();
+  const [requests, setRequests] = useState<LeaveRequest[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      if (user.role === 'MANAGER' || user.role === 'SYSTEM_ENGINEER') {
+        const data = await hrApi.getAllLeaves();
+        setRequests(Array.isArray(data) ? data : []);
+      } else {
+        const data = await hrApi.getLeavesByEmployee();
+        setRequests(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      setError('Failed to load leave requests');
+      setRequests([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+    const handler = () => void load();
+    window.addEventListener('leaves-changed', handler);
+    return () => window.removeEventListener('leaves-changed', handler);
+  }, [user.role]);
+
   const getStatusVariant = (status: string) => {
     switch (status) {
       case 'approved': return 'success';
@@ -20,7 +53,7 @@ export const LeaveHistory: React.FC<LeaveHistoryProps> = ({
     }
   };
 
-  const filteredRequests = LEAVE_REQUESTS.filter((req) => {
+  const filteredRequests = requests.filter((req) => {
     return (!filterStatus || req.status === filterStatus) &&
            (!filterType || req.type === filterType);
   });
@@ -29,7 +62,11 @@ export const LeaveHistory: React.FC<LeaveHistoryProps> = ({
     <Card>
       <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Requests</h3>
       <div className="space-y-4">
-        {filteredRequests.map((request) => (
+        {loading ? (
+          <p className="text-sm text-gray-500">Loading…</p>
+        ) : error ? (
+          <p className="text-sm text-red-500">{error}</p>
+        ) : filteredRequests.map((request) => (
           <div key={request.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
             <div className="flex-1">
               <div className="flex items-center justify-between">

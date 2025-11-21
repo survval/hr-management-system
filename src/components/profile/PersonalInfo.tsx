@@ -5,46 +5,86 @@ import { Edit } from 'lucide-react';
 import { Card, Button } from '@/components/ui';
 import { useToast } from '@/hooks/useToast';
 import { useAuthUser } from '@/hooks/useAuthUser';
+import hrApi from '@/services/hrApi';
 
 export const PersonalInfo: React.FC = () => {
-  const { user, loading } = useAuthUser();
+  const { user, loading, refreshAuth } = useAuthUser();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     department: '',
     phone: '',
-    employeeId: 'EMP001',
-    joinDate: '2024-01-01',
+    employeeId: '',
+    joinDate: '',
     address: '',
   });
 
   const { showToast } = useToast();
 
-  // When auth user loads, prefill name (and later email/department if your backend returns them)
   useEffect(() => {
-    if (!loading && user.authenticated) {
-      setFormData((prev) => ({
-        ...prev,
-        name: user.name ?? prev.name,
-        // email, department, phone can be wired to a real /employee/profile endpoint later
-      }));
-    }
-  }, [loading, user]);
+    let mounted = true;
 
-  const handleSave = () => {
-    setIsEditing(false);
-    // TODO: call backend to actually save profile changes
-    showToast('Profile updated successfully!');
+    const load = async () => {
+      try {
+        const p = await hrApi.getProfile();
+        if (!mounted) return;
+
+        const profile = p as any; // 👈 loosen type here
+
+        setFormData(prev => ({
+          ...prev,
+          name: profile.fullName ?? profile.name ?? prev.name,
+          email: profile.email ?? prev.email,
+          department: profile.department ?? prev.department,
+          phone: profile.phone ?? prev.phone,
+          // employeeId is auto-generated, just display if backend sends it
+          employeeId: String(profile.employeeId ?? profile.id ?? prev.employeeId ?? ''),
+          joinDate: profile.joinDate ?? prev.joinDate,
+          address: profile.address ?? prev.address,
+        }));
+      } catch {
+        // ignore for now, could show toast if you want
+      }
+    };
+
+    void load();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleSave = async () => {
+    try {
+      const payload = {
+        employeeId:   formData.employeeId,
+        fullName: formData.name,
+        email: formData.email,
+        department: formData.department,
+        phone: formData.phone,
+        address: formData.address,
+      };
+      await hrApi.updateProfile(payload as any);
+      showToast('Profile updated successfully!');
+      setIsEditing(false);
+      try {
+        await refreshAuth();
+      } catch {
+        // ignore
+      }
+    } catch (err: any) {
+      const message =
+        err?.response?.data?.message ??
+        err?.message ??
+        'Save failed';
+      showToast(message);
+    }
   };
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   if (loading) {
@@ -125,18 +165,17 @@ export const PersonalInfo: React.FC = () => {
             readOnly={!isEditing}
           />
         </div>
+
+        {/* EMPID: auto-generated, always read-only, label-style */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Employee ID
           </label>
-          <input
-            type="text"
-            name="employeeId"
-            value={formData.employeeId}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
-            readOnly
-          />
+          <div className="w-full px-3 py-2 border border-gray-200 rounded-md bg-gray-50 text-gray-700 text-sm">
+            {formData.employeeId || '—'}
+          </div>
         </div>
+
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Join Date
@@ -150,6 +189,7 @@ export const PersonalInfo: React.FC = () => {
             readOnly={!isEditing}
           />
         </div>
+
         <div className="sm:col-span-2">
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Address

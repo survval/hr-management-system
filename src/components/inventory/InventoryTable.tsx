@@ -14,7 +14,7 @@ import {
   ArrowDown,
 } from 'lucide-react';
 import { Card, Badge, Button } from '@/components/ui';
-import { INVENTORY } from '@/utils/mockData';
+import hrApi from '@/services/hrApi';
 // helpers are intentionally not used here; local variants are used instead
 import { useToast } from '@/hooks/useToast';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -32,8 +32,30 @@ export const InventoryTable: React.FC = () => {
   const { showToast } = useToast();
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
-  // Always work on a safe array
-  const items: InventoryItem[] = Array.isArray(INVENTORY) ? INVENTORY : [];
+  const [items, setItems] = React.useState<InventoryItem[]>([]);
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await hrApi.getInventory();
+      setItems(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError('Failed to load inventory');
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    void load();
+    const h = () => void load();
+    window.addEventListener('inventory-changed', h);
+    return () => window.removeEventListener('inventory-changed', h);
+  }, []);
 
   // Filter and sort data
   const filteredAndSortedData = useMemo(() => {
@@ -105,9 +127,15 @@ export const InventoryTable: React.FC = () => {
     showToast(`Opening edit modal for ${itemName}`, 'info');
   };
 
-  const handleDelete = (id: number, itemName: string) => {
-    if (window.confirm(`Are you sure you want to delete "${itemName}"?`)) {
+  const handleDelete = async (id: number, itemName: string) => {
+    if (!window.confirm(`Are you sure you want to delete "${itemName}"?`)) return;
+    try {
+      await hrApi.deleteInventory(id);
       showToast(`${itemName} deleted successfully!`, 'warning');
+      void load();
+      window.dispatchEvent(new Event('inventory-changed'));
+    } catch (err) {
+      showToast('Failed to delete item', 'error');
     }
   };
 
@@ -373,7 +401,7 @@ export const InventoryTable: React.FC = () => {
         {/* Results count and clear filters */}
         <div className="mt-4 flex items-center justify-between">
           <div className="text-sm text-gray-600">
-            Showing {filteredAndSortedData.length} of {items.length} assets
+            {loading ? 'Loading inventory…' : `Showing ${filteredAndSortedData.length} of ${items.length} assets`}
             {(searchTerm ||
               statusFilter !== 'all' ||
               conditionFilter !== 'all') && (

@@ -1,36 +1,46 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card } from '@/components/ui';
-import { EMPLOYEES, INVENTORY, LEAVE_REQUESTS } from '@/utils/mockData';
 import { Users, Package, Calendar, Clock } from 'lucide-react';
+import hrApi from '@/services/hrApi';
 
 export const StatsCards = () => {
-  const stats = [
-    {
-      title: 'Total Employees',
-      value: EMPLOYEES.length,
-      icon: Users,
-      color: 'blue',
-    },
-    {
-      title: 'Active Leave Requests',
-      value: LEAVE_REQUESTS.filter(req => req.status === 'pending').length,
-      icon: Calendar,
-      color: 'yellow',
-    },
-    {
-      title: 'Total Inventory Items',
-      value: INVENTORY.length,
-      icon: Package,
-      color: 'indigo',
-    },
-    {
-      title: 'Today Attendance Activity',
-      value: Math.floor(EMPLOYEES.length * 0.7), // temporary demo value
-      icon: Clock,
-      color: 'green',
-    },
+  const [employeeCount, setEmployeeCount] = useState<number | null>(null);
+  const [inventoryCount, setInventoryCount] = useState<number | null>(null);
+  const [pendingLeaves, setPendingLeaves] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      try {
+        const [employees, inventory, leaves] = await Promise.all([
+          hrApi.getEmployees(),
+          hrApi.getInventory(),
+          hrApi.getAllLeaves(),
+        ]);
+        setEmployeeCount(Array.isArray(employees) ? employees.length : 0);
+        setInventoryCount(Array.isArray(inventory) ? inventory.length : 0);
+        setPendingLeaves(
+          Array.isArray(leaves) ? leaves.filter((l) => String(l.status).toUpperCase() === 'PENDING').length : 0,
+        );
+      } catch {
+        setEmployeeCount(0);
+        setInventoryCount(0);
+        setPendingLeaves(0);
+      } finally {
+        setLoading(false);
+      }
+    };
+    void load();
+  }, []);
+
+  const stats: { title: string; value: number | string; icon: React.ElementType; color: string }[] = [
+    { title: 'Total Employees', value: employeeCount ?? '—', icon: Users, color: 'blue' },
+    { title: 'Active Leave Requests', value: pendingLeaves ?? '—', icon: Calendar, color: 'yellow' },
+    { title: 'Total Inventory Items', value: inventoryCount ?? '—', icon: Package, color: 'indigo' },
+    { title: 'Today Attendance Activity', value: employeeCount ? Math.floor(employeeCount * 0.7) : '—', icon: Clock, color: 'green' },
   ];
 
   const getColorClasses = (color: string) => {
@@ -46,19 +56,16 @@ export const StatsCards = () => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
       {stats.map((stat, idx) => {
-        const Icon = stat.icon;
+        const Icon = stat.icon as React.ElementType;
         return (
-          <Card 
-            key={idx} 
-            className="flex items-center space-x-4 p-5 hover:shadow-md transition-shadow"
-          >
+          <Card key={idx} className="flex items-center space-x-4 p-5 hover:shadow-md transition-shadow">
             <div className={`p-3 rounded-xl ${getColorClasses(stat.color)}`}>
               <Icon className="w-6 h-6" />
             </div>
 
             <div>
               <p className="text-sm text-gray-500">{stat.title}</p>
-              <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
+              <p className="text-2xl font-bold text-gray-900">{loading ? '…' : stat.value}</p>
             </div>
           </Card>
         );

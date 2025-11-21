@@ -13,6 +13,7 @@ export default defineConfig([
     plugins: { js },
     extends: ["js/recommended"],
     languageOptions: { globals: mergedGlobals },
+    settings: { react: { version: 'detect' } },
     rules: {
       "react/react-in-jsx-scope": "off"
     }

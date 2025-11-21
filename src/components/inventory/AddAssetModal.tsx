@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { X, Upload, Plus, Camera, FileText } from 'lucide-react';
 import { Modal, Button, Card } from '@/components/ui';
-import { EMPLOYEES, ASSET_CONDITIONS, DEPARTMENTS } from '@/utils/mockData';
+import { ASSET_CONDITIONS, DEPARTMENTS } from '@/utils/mockData';
+import hrApi from '@/services/hrApi';
+import type { Employee, InventoryItem } from '@/utils/types';
 import { useToast } from '@/hooks/useToast';
 
 export interface AddAssetModalProps {
@@ -18,7 +20,7 @@ interface AssetFormData {
   manufacturer: string;
   assignTo: string;
   department: string;
-  condition: string;
+  condition: 'excellent' | 'good' | 'fair' | 'poor';
   purchaseDate: string;
   warrantyExpiry: string;
   cost: string;
@@ -82,6 +84,27 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({ isOpen, onClose })
   
   const { showToast } = useToast();
 
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [employeesLoading, setEmployeesLoading] = useState(false);
+  const [employeesError, setEmployeesError] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    const loadEmployees = async () => {
+      setEmployeesLoading(true);
+      setEmployeesError(null);
+      try {
+        const data = await hrApi.getEmployees();
+        setEmployees(Array.isArray(data) ? (data as Employee[]) : []);
+      } catch (err) {
+        setEmployeesError('Failed to load employees');
+        setEmployees([]);
+      } finally {
+        setEmployeesLoading(false);
+      }
+    };
+    void loadEmployees();
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -93,12 +116,33 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({ isOpen, onClose })
       return;
     }
     
-    // Simulate API call
-    setTimeout(() => {
+    try {
+      const payload: Record<string, unknown> = {
+        item: formData.assetName,
+        category: formData.category,
+        serialNumber: formData.serialNumber,
+        model: formData.model,
+        manufacturer: formData.manufacturer,
+        assignedTo: formData.assignTo || null,
+        department: formData.department || undefined,
+        condition: formData.condition,
+        purchaseDate: formData.purchaseDate || undefined,
+        returnDate: undefined,
+        cost: Number(formData.cost) || undefined,
+        notes: formData.notes || undefined,
+        location: formData.location || undefined,
+      };
+
+      await hrApi.createInventory(payload);
       showToast(`Asset "${formData.assetName}" added successfully!`, 'success');
+      // notify other components to refresh inventory
+      window.dispatchEvent(new Event('inventory-changed'));
       handleClose();
+    } catch (err) {
+      showToast('Failed to add asset', 'error');
+    } finally {
       setIsSubmitting(false);
-    }, 1500);
+    }
   };
 
   const handleClose = () => {
@@ -342,11 +386,17 @@ export const AddAssetModal: React.FC<AddAssetModalProps> = ({ isOpen, onClose })
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">Not assigned</option>
-              {EMPLOYEES.map(employee => (
-                <option key={employee.id} value={employee.name}>
-                  {employee.name} - {employee.department}
-                </option>
-              ))}
+              {employeesLoading ? (
+                <option>Loading…</option>
+              ) : employeesError ? (
+                <option>Error loading employees</option>
+              ) : (
+                employees.map(employee => (
+                  <option key={employee.id} value={employee.name}>
+                    {employee.name} - {employee.department}
+                  </option>
+                ))
+              )}
             </select>
             <p className="text-xs text-gray-500 mt-1">Leave empty if not assigning to a specific person</p>
           </div>

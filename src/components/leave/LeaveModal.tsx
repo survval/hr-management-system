@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Button } from '@/components/ui';
 import { LEAVE_TYPES } from '@/utils/constants';
+import hrApi from '@/services/hrApi';
 import { useToast } from '@/hooks/useToast';
 
 interface LeaveModalProps {
@@ -20,9 +21,17 @@ export const LeaveModal: React.FC<LeaveModalProps> = ({ isOpen, onClose }) => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    showToast('Leave request submitted successfully!');
-    onClose();
-    setFormData({ leaveType: '', startDate: '', endDate: '', reason: '' });
+    (async () => {
+      try {
+        await hrApi.createLeave({ type: formData.leaveType, startDate: formData.startDate, endDate: formData.endDate, reason: formData.reason });
+        showToast('Leave request submitted successfully!');
+        window.dispatchEvent(new Event('leaves-changed'));
+        onClose();
+        setFormData({ leaveType: '', startDate: '', endDate: '', reason: '' });
+      } catch (err) {
+        showToast('Failed to submit leave request', 'error');
+      }
+    })();
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {

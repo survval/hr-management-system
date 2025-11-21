@@ -28,9 +28,9 @@ export default function LoginPage() {
       // where a follow-up /api/auth/me call might not see the cookie yet.
       try {
         if (data && typeof data === 'object') {
-          const d: any = data as any;
+          const d = data as Record<string, unknown>;
           if (d.name || d.role || d.ok) {
-            setUser({ authenticated: true, name: d.name ?? null, role: d.role ?? null });
+            setUser({ authenticated: true, name: (d.name as string) ?? null, role: (d.role as string) ?? null });
           }
         }
       } catch {
@@ -45,7 +45,7 @@ export default function LoginPage() {
       // Navigate to the requested page
       router.replace(next);
     } catch (err: unknown) {
-      const msg = (err && typeof err === 'object' && 'message' in (err as any)) ? (err as any).message : 'Login failed';
+      const msg = err && typeof err === 'object' && err !== null && 'message' in err ? String((err as { message?: unknown }).message) : 'Login failed';
       setError(msg);
       setBusy(false);
     }

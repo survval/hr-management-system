@@ -220,3 +220,54 @@ export interface ChartData {
     borderColor?: string;
   }[];
 }
+
+// API-aligned types (additive; use these in service layer)
+export type RoleType = 'EMPLOYEE' | 'MANAGER' | 'SYSTEM_ENGINEER';
+
+export interface ApiUserEntity {
+  id: number | string;
+  email: string;
+  fullName: string;
+  role: RoleType;
+}
+
+export interface ApiEmployee {
+  id?: number;
+  name: string;
+  email: string;
+  department?: string;
+  role?: RoleType | string;
+}
+
+export type LeaveType = string; // backend enum: SICK, VACATION, etc.
+export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface ApiAttendanceRecord {
+  id: number;
+  employee: ApiEmployee;
+  date: string;
+  clockInTime?: string;
+  clockOutTime?: string;
+  status: string;
+}
+
+export interface ApiLeaveRequest {
+  id: number;
+  employee: ApiEmployee;
+  type: LeaveType;
+  startDate: string;
+  endDate: string;
+  status: LeaveStatus;
+  reason?: string;
+  createdAt: string;
+}
+
+export interface ApiInventoryItem {
+  id?: number;
+  itemName: string;
+  category?: string;
+  status?: string;
+  condition?: string;
+  assignedTo?: ApiEmployee | null;
+  purchaseDate?: string;
+}

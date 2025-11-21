@@ -17,7 +17,8 @@ import { LeaveHistory } from './LeaveHistory';
 import { LeaveModal } from './LeaveModal';
 import { useModal } from '@/hooks/useModal';
 import { useToast } from '@/hooks/useToast';
-import { LEAVE_REQUESTS } from '@/utils/mockData';
+import hrApi from '@/services/hrApi';
+import type { LeaveRequest } from '@/utils/types';
 import { useAuthUser } from '@/hooks/useAuthUser';
 
 export const LeaveManagement: React.FC = () => {
@@ -35,17 +36,39 @@ export const LeaveManagement: React.FC = () => {
   const isManagerOrAbove =
     user.role === 'MANAGER' || user.role === 'SYSTEM_ENGINEER';
 
-  // Calculate statistics (still using mock LEAVE_REQUESTS for now)
-  const totalRequests = LEAVE_REQUESTS.length;
-  const pendingRequests = LEAVE_REQUESTS.filter(
-    (req) => req.status === 'pending',
-  ).length;
-  const approvedRequests = LEAVE_REQUESTS.filter(
-    (req) => req.status === 'approved',
-  ).length;
-  const rejectedRequests = LEAVE_REQUESTS.filter(
-    (req) => req.status === 'rejected',
-  ).length;
+  const [totalRequests, setTotalRequests] = React.useState<number | null>(null);
+  const [pendingRequests, setPendingRequests] = React.useState<number | null>(null);
+  const [approvedRequests, setApprovedRequests] = React.useState<number | null>(null);
+  const [rejectedRequests, setRejectedRequests] = React.useState<number | null>(null);
+
+  React.useEffect(() => {
+    const load = async () => {
+      try {
+        let data: LeaveRequest[] = [];
+        if (isManagerOrAbove) {
+          data = await hrApi.getAllLeaves();
+        } else {
+          data = await hrApi.getLeavesByEmployee();
+        }
+        setTotalRequests(Array.isArray(data) ? data.length : 0);
+        setPendingRequests(
+          Array.isArray(data) ? data.filter((d) => String(d.status).toUpperCase() === 'PENDING').length : 0,
+        );
+        setApprovedRequests(
+          Array.isArray(data) ? data.filter((d) => String(d.status).toUpperCase() === 'APPROVED').length : 0,
+        );
+        setRejectedRequests(
+          Array.isArray(data) ? data.filter((d) => String(d.status).toUpperCase() === 'REJECTED').length : 0,
+        );
+      } catch {
+        setTotalRequests(0);
+        setPendingRequests(0);
+        setApprovedRequests(0);
+        setRejectedRequests(0);
+      }
+    };
+    void load();
+  }, [isManagerOrAbove]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -57,35 +80,40 @@ export const LeaveManagement: React.FC = () => {
   };
 
   const handleExportData = () => {
-    // Create CSV content
-    const headers = ['Employee', 'Type', 'Dates', 'Status', 'Reason'];
-    const csvContent = [
-      headers.join(','),
-      ...LEAVE_REQUESTS.map((req) =>
-        [
-          `"${req.employee}"`,
-          req.type,
-          `"${req.dates}"`,
-          req.status,
-          `"${req.reason || ''}"`,
-        ].join(','),
-      ),
-    ].join('\n');
+    (async () => {
+      try {
+        const data = isManagerOrAbove ? await hrApi.getAllLeaves() : await hrApi.getLeavesByEmployee();
+        const headers = ['Employee', 'Type', 'Dates', 'Status', 'Reason'];
+        const rows: string[] = [];
+        if (Array.isArray(data)) {
+          const typed = data as LeaveRequest[];
+          for (const r of typed) {
+            rows.push([
+              `"${String(r.employee)}"`,
+              String(r.type),
+              `"${String(r.dates ?? '')}"`,
+              String(r.status),
+              `"${String(r.reason ?? '')}"`,
+            ].join(','));
+          }
+        }
+        const csvContent = [headers.join(','), ...rows].join('\n');
 
-    // Download file
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `leave-requests-${
-      new Date().toISOString().split('T')[0]
-    }.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `leave-requests-${new Date().toISOString().split('T')[0]}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
 
-    showToast('Leave data exported successfully!', 'success');
+        showToast('Leave data exported successfully!', 'success');
+      } catch (err) {
+        showToast('Failed to export leave data', 'error');
+      }
+    })();
   };
 
   const handleTeamCalendar = () => {

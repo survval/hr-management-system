@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Card } from '@/components/ui';
 import { useToast } from '@/hooks/useToast';
+import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
+import hrApi from '@/services/hrApi';
 
 interface SettingsState {
   emailNotifications: boolean;
@@ -197,24 +200,120 @@ export const AccountSettings: React.FC = () => {
         <div className="border-t pt-6">
           <h4 className="text-md font-medium text-gray-900 mb-4">Security</h4>
           <div className="space-y-3">
-            <button className="text-sm text-blue-600 hover:text-blue-700 font-medium">
-              Change Password
-            </button>
+            <ChangePasswordButton />
             <br />
-            <button className="text-sm text-blue-600 hover:text-blue-700 font-medium">
-              Two-Factor Authentication
-            </button>
+            <TwoFactorButton />
             <br />
-            <button className="text-sm text-blue-600 hover:text-blue-700 font-medium">
-              Download My Data
-            </button>
+            <button onClick={async () => {
+              try {
+                const res = await hrApi.exportMyData('json');
+                // if res is an object, download as JSON file
+                const blob = new Blob([JSON.stringify(res, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'my-data.json';
+                a.click();
+                URL.revokeObjectURL(url);
+                useToast().showToast('Export started');
+              } catch (err: any) {
+                useToast().showToast(err?.message ?? 'Export failed');
+              }
+            }} className="text-sm text-blue-600 hover:text-blue-700 font-medium">Download My Data</button>
             <br />
-            <button className="text-sm text-red-600 hover:text-red-700 font-medium">
-              Delete Account
-            </button>
+            <button className="text-sm text-red-600 hover:text-red-700 font-medium">Delete Account</button>
           </div>
         </div>
       </div>
     </Card>
+  );
+};
+
+const ChangePasswordButton: React.FC = () => {
+  const [open, setOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const { showToast } = useToast();
+
+  const handleSubmit = async () => {
+    try {
+      await hrApi.changePassword(currentPassword, newPassword);
+      showToast('Password changed');
+      setOpen(false);
+    } catch (err: any) {
+      showToast(err?.message ?? 'Change failed');
+    }
+  };
+
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className="text-sm text-blue-600 hover:text-blue-700 font-medium">Change Password</button>
+      <Modal isOpen={open} onClose={() => setOpen(false)} title="Change Password">
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Current Password</label>
+            <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full px-3 py-2 border rounded" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700">New Password</label>
+            <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3 py-2 border rounded" />
+          </div>
+          <div className="flex justify-end space-x-2">
+            <Button onClick={() => setOpen(false)}>Cancel</Button>
+            <Button onClick={handleSubmit}>Change</Button>
+          </div>
+        </div>
+      </Modal>
+    </>
+  );
+};
+
+const TwoFactorButton: React.FC = () => {
+  const [open, setOpen] = useState(false);
+  const [setup, setSetup] = useState<{ secret?: string; otpauthUrl?: string } | null>(null);
+  const [code, setCode] = useState('');
+  const { showToast } = useToast();
+
+  const start = async () => {
+    try {
+      const s = await hrApi.get2FASetup();
+      setSetup(s);
+      setOpen(true);
+    } catch (err: any) {
+      showToast(err?.message ?? '2FA setup failed');
+    }
+  };
+
+  const enable = async () => {
+    try {
+      await hrApi.enable2FA(code);
+      showToast('2FA enabled');
+      setOpen(false);
+    } catch (err: any) {
+      showToast(err?.message ?? 'Enable failed');
+    }
+  };
+
+  return (
+    <>
+      <button onClick={start} className="text-sm text-blue-600 hover:text-blue-700 font-medium">Two-Factor Authentication</button>
+      <Modal isOpen={open} onClose={() => setOpen(false)} title="Two-Factor Setup">
+        <div className="space-y-4">
+          <div>
+            <p className="text-sm text-gray-700">Scan the QR with your authenticator app or use the secret below.</p>
+            <pre className="p-2 bg-gray-50 rounded text-sm">{setup?.otpauthUrl ?? '—'}</pre>
+            <p className="text-xs text-gray-500">Secret: {setup?.secret ?? '—'}</p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Verification Code</label>
+            <input value={code} onChange={(e) => setCode(e.target.value)} className="w-full px-3 py-2 border rounded" />
+          </div>
+          <div className="flex justify-end space-x-2">
+            <Button onClick={() => setOpen(false)}>Cancel</Button>
+            <Button onClick={enable}>Enable</Button>
+          </div>
+        </div>
+      </Modal>
+    </>
   );
 };

@@ -7,6 +7,10 @@ import type { RequestInit } from 'next/dist/server/web/spec-extension/request';
 
 const DEFAULT_TIMEOUT = 15000; // ms
 
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null;
+}
+
 function getBaseUrl() {
   // Prefer NEXT_PUBLIC_API_BASE (exposed to client). For server-side rendering you may want a server-only env var.
   return process.env.NEXT_PUBLIC_API_BASE || process.env.API_BASE || '';
@@ -35,7 +39,7 @@ export async function apiFetch<T = unknown>(
   const isBrowser = typeof window !== 'undefined';
 
   // Backend resources that we proxy through Next.js server when called from the browser.
-  const PROXY_PREFIXES = ['/auth', '/employees', '/leave', '/inventory'];
+  const PROXY_PREFIXES = ['/auth', '/employees', '/leave', '/inventory', '/employee', '/admin'];
 
   let url: string;
   if (isBrowser) {
@@ -95,8 +99,8 @@ export async function apiFetch<T = unknown>(
       }
       const err: ApiError = {
         status: (res as Response).status || 500,
-        message: (body && typeof body === 'object' && 'message' in (body as any))
-          ? (body as any).message
+        message: isRecord(body) && typeof body.message === 'string'
+          ? String(body.message)
           : (res as Response).statusText || 'Unknown error',
         details: body,
       };
@@ -115,7 +119,7 @@ export async function apiFetch<T = unknown>(
   } catch (e: unknown) {
     const maybe = e as ApiError | undefined;
     if (maybe && typeof maybe.status === 'number') throw e;
-    const message = (e && typeof e === 'object' && 'message' in (e as any)) ? (e as any).message : 'Network error';
+    const message = isRecord(e) && typeof e.message === 'string' ? String(e.message) : 'Network error';
     throw { status: 0, message, details: e } as ApiError;
   }
 }

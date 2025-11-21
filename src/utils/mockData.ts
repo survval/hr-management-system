@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import type { InventoryItem } from './types';
+import type { ElementType } from 'react';
 
 
 export type Role = 'SYSTEM_ENGINEER' | 'MANAGER' | 'EMPLOYEE';
@@ -228,7 +229,7 @@ export const LEAVE_REQUESTS: LeaveRequest[] = [
 
 export interface RecentActivity {
   id: string;
-  icon: any;
+  icon: ElementType;
   title: string;
   description: string;
   timeAgo: string;

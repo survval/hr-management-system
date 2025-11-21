@@ -2,6 +2,7 @@ import React from 'react';
 import { Clock, QrCode, Fingerprint, MapPin } from 'lucide-react';
 import { Card, Button } from '@/components/ui';
 import { useToast } from '@/hooks/useToast';
+import hrApi from '@/services/hrApi';
 
 interface ClockInMethodsProps {
   clockInMethod: string;
@@ -27,16 +28,29 @@ export const ClockInMethods: React.FC<ClockInMethodsProps> = ({
     { id: 'geo', label: 'Geo-Tag', icon: MapPin }
   ];
 
-  const handleClockIn = () => {
+  const handleClockIn = async () => {
     const messages: Record<string, string> = {
       manual: 'Manual clock-in successful!',
       qr: 'QR code scanned successfully!',
       biometric: 'Biometric authentication completed!',
       geo: 'Location verified and clocked in!'
     };
-    
-    setIsClocked(!isClocked);
-    showToast(messages[clockInMethod]);
+
+    try {
+      if (!isClocked) {
+        await hrApi.clockIn();
+        setIsClocked(true);
+        showToast(messages[clockInMethod] || 'Clocked in', 'success');
+      } else {
+        await hrApi.clockOut();
+        setIsClocked(false);
+        showToast('Clocked out', 'success');
+      }
+      // notify attendance updates
+      window.dispatchEvent(new Event('attendance-changed'));
+    } catch (err) {
+      showToast('Failed to record attendance', 'error');
+    }
   };
 
   const renderMethodContent = () => {
